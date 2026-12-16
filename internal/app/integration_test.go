@@ -107,12 +107,24 @@ func TestUpdateBookRequiresAuthentication(t *testing.T) {
 
 func TestUpdateBookForbidsMemberRole(t *testing.T) {
 	reset(t)
+
 	insertUser(t, "member@library.local", "MemberPass1", "Library Member", "MEMBER")
 	bookID := insertBook(t)
+
 	token := login(t, "member@library.local", "MemberPass1")
 	status, body := request(t, http.MethodPut, "/api/v1/books/"+bookID, token, validBook())
 	require.Equal(t, http.StatusForbidden, status)
 	require.Equal(t, "Forbidden", body["error"])
+}
+
+func TestRegisterAuthorForbidsDuplicateName(t *testing.T) {
+	reset(t)
+	insertUser(t, "admin@library.local", "ChangeMe123!", "Library Admin", "ADMIN")
+
+	token := login(t, "admin@library.local", "ChangeMe123!")
+	insertAuthor(t, "Toshikazu Kawaguchi", "I am author of book called Before coffee gets cold", 1958, "American")
+	status, _ := request(t, http.MethodPost, "/api/v1/authors", token, validAuthor())
+	require.Equal(t, http.StatusConflict, status)
 }
 
 func TestLoginRejectsBadPassword(t *testing.T) {
@@ -127,7 +139,7 @@ func TestLoginRejectsBadPassword(t *testing.T) {
 
 func reset(t *testing.T) {
 	t.Helper()
-	_, err := application.Pool.Exec(context.Background(), `TRUNCATE TABLE books, user_roles, users RESTART IDENTITY CASCADE`)
+	_, err := application.Pool.Exec(context.Background(), `TRUNCATE TABLE books, authors, user_roles, users RESTART IDENTITY CASCADE`)
 	require.NoError(t, err)
 }
 
@@ -154,6 +166,84 @@ func insertBook(t *testing.T) string {
 	`, id)
 	require.NoError(t, err)
 	return id
+}
+
+func insertAuthor(t *testing.T, name, biography string, birth int, nationality string) string {
+	t.Helper()
+	id := uuid.NewString()
+	_, err := application.Pool.Exec(context.Background(), `
+		INSERT INTO authors (id, name, biography, birth, nationality)
+		VALUES ($1, $2, $3, $4, $5)
+	`, id, name, biography, birth, nationality)
+	require.NoError(t, err)
+	return id
+}
+
+func TestLibrarianCanAddAuthor(t *testing.T) {
+	reset(t)
+	insertUser(t, "librarian@library.local", "LibrarianPass1", "Library Staff", "LIBRARIAN")
+
+	token := login(t, "librarian@library.local", "LibrarianPass1")
+	status, _ := request(t, http.MethodPost, "/api/v1/authors", token, validAuthor())
+	require.Equal(t, http.StatusCreated, status)
+}
+
+func TestMemberCannotAddAuthor(t *testing.T) {
+	reset(t)
+	insertUser(t, "member@library.local", "MemberPass1", "Library Member", "MEMBER")
+	token := login(t, "member@library.local", "MemberPass1")
+
+	status, body := request(t, http.MethodPost, "/api/v1/authors", token, validAuthor())
+	require.Equal(t, http.StatusForbidden, status)
+	require.Equal(t, "Forbidden", body["error"])
+}
+
+func TestUnauthenticatedUserCannotAddAuthor(t *testing.T) {
+	reset(t)
+	status, _ := request(t, http.MethodPost, "/api/v1/authors", "", validAuthor())
+	require.Equal(t, http.StatusUnauthorized, status)
+}
+func TestGetAuthorForLoggedInAdminSucceeds(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "admin@library.local", "ChangeMe123!", "Library Admin", "ADMIN")
+
+	token := login(t, "admin@library.local", "ChangeMe123!")
+	id := insertAuthor(t, "Toshikazu Kawaguchi", "I am author of book called Before coffee gets cold", 1958, "American")
+
+	status, author := request(t, http.MethodGet, "/api/v1/authors?id="+id, token, nil)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "Toshikazu Kawaguchi", author["name"])
+	require.Equal(t, "American", author["nationality"])
+	require.Equal(t, float64(1958), author["birth"])
+}
+func TestAdminCanViewAuthor(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "admin@library.local", "ChangeMe123!", "Library Admin", "ADMIN")
+
+	token := login(t, "admin@library.local", "ChangeMe123!")
+	id := insertAuthor(t, "Toshikazu Kawaguchi", "Author of Before the Coffee Gets Cold", 1958, "American")
+	status, body := request(t, http.MethodGet, "/api/v1/authors?id="+id, token, nil)
+
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "Toshikazu Kawaguchi", body["name"])
+}
+func TestLibrarianCanViewAuthor(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "librarian@library.local", "LibrarianPass1", "Library Staff", "LIBRARIAN")
+	token := login(t, "librarian@library.local", "LibrarianPass1")
+	
+	id := insertAuthor(t, "Toshikazu Kawaguchi", "Author of Before the Coffee Gets Cold", 1958, "American")
+	status, body := request(t, http.MethodGet, "/api/v1/authors?id="+id, token, nil)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "Toshikazu Kawaguchi", body["name"])
+}
+func TestUnauthenticatedUserCannotViewAuthor(t *testing.T) {
+	reset(t)
+	status, _ := request(t, http.MethodGet, "/api/v1/authors", "", nil)
+	require.Equal(t, http.StatusUnauthorized, status)
 }
 
 func login(t *testing.T, email, rawPassword string) string {
@@ -204,5 +294,17 @@ func validBook() map[string]any {
 		"publicationYear": 2021,
 		"totalCopies":     6,
 		"availableCopies": 5,
+	}
+}
+
+func validAuthor() map[string]any {
+	return map[string]any{
+		"id":          "",
+		"name":        "Toshikazu Kawaguchi",
+		"biography":   "I am author of book called Before coffee gets cold",
+		"birth":       1958,
+		"nationality": "American",
+		"created_at":  "0001-01-01T00:00:00Z",
+		"updated_at":  "0001-01-01T00:00:00Z",
 	}
 }
