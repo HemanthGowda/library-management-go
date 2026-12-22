@@ -21,4 +21,5 @@ type Repository interface {
     AssignAuthor(ctx context.Context, bookID string, authorID string) error
 	GetAuthor(ctx context.Context, bookID string) (author.AuthorResponse, error)
 	FindBooksByAuthorID(ctx context.Context, authorID string) (AuthorBooksResponse, error)
+	ViewBook(ctx context.Context, authorID string) (Book, error)
 }

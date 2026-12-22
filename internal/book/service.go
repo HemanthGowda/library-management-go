@@ -323,6 +323,24 @@ func (s *Service) AddBook(ctx context.Context, request CreateBookRequest) (BookR
 	return response, nil
 }
 
+func (s *Service) ViewBook(ctx context.Context, ID string) (Book, error) {
+	book, err := s.repository.ViewBook(ctx, ID)
+
+	if err != nil {
+		if err == ErrNotFound {
+			return Book{}, ctx.Err()
+		}
+		return Book{}, err
+	}
+	return Book{
+		Title:           book.Title,
+		ISBN:            book.ISBN,
+		Description:     book.Description,
+		PublicationYear: book.PublicationYear,
+		TotalCopies:     book.TotalCopies,
+		AvailableCopies: book.AvailableCopies,
+	}, nil
+}
 func toResponse(book Book) BookResponse {
 	return BookResponse{
 		ID:              book.ID,

@@ -512,6 +512,36 @@ func TestUnauthenticatedUserCannotAddBook(t *testing.T) {
 
 	require.Equal(t, http.StatusUnauthorized, status)
 }
+func TestAdminCanViewBook(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "admin@library.local", "Change123!", "Library Admin", "ADMIN")
+
+	token := login(t, "admin@library.local", "ChangeMe123!")
+	authorID := insertAuthor(t, "Paulo Coelho", "Brazilian novelist", 1947, "Brazilian")
+	status, body := request(t, http.MethodGet, "/api/v1/books/"+authorID, token, nil)
+
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "Paulo Coelho", body["name"])
+}
+func TestLibrarianCanViewBook(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "librarian@library.local", "LibrarianPass1", "Library Staff", "LIBRARIAN")
+	token := login(t, "librarian@library.local", "LibrarianPass1")
+
+	authorID := insertAuthor(t, "Paulo Coelho", "Brazilian novelist", 1947, "Brazilian")
+	status, body := request(t, http.MethodGet, "/api/v1/books/"+authorID, token, nil)
+
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "Paulo Coelho", body["name"])
+
+}
+func TestUnauthenticatedUserCannotViewBook(t *testing.T) {
+	reset(t)
+	status, _ := request(t, http.MethodGet, "/api/v1/books", "", nil)
+	require.Equal(t, http.StatusUnauthorized, status)
+}
 
 func login(t *testing.T, email, rawPassword string) string {
 	t.Helper()
@@ -529,7 +559,7 @@ func request(t *testing.T, method, path, token string, payload any) (int, map[st
 	var reader *bytes.Reader
 	if payload != nil {
 		encoded, err := json.Marshal(payload)
-		require.NoError(t, err)
+		require.NoError(t, err)	
 		reader = bytes.NewReader(encoded)
 	} else {
 		reader = bytes.NewReader(nil)

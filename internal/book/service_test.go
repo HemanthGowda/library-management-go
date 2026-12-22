@@ -2,8 +2,8 @@ package book
 
 import (
 	"context"
-	"testing"
 	"strings"
+	"testing"
 
 	"github.com/stretchr/testify/require"
 
@@ -163,6 +163,19 @@ func TestAddBookFailsWhenTitleEmpty(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestEmptyISBNRejects(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
 func TestAddBookFailsWhenISBNInvalid(t *testing.T) {
 	service := NewService(newFakeBookRepo())
 
@@ -222,6 +235,40 @@ func TestAddBookFailsWhenDescriptionTooLong(t *testing.T) {
 	})
 
 	require.Error(t, err)
+}
+func TestViewBook(t *testing.T) {
+	repository := newFakeBookRepo()
+	bookId := "2ef7a608-dc9b-454e-a6d2-bc05020448a2"
+	repository.books["2ef7a608-dc9b-454e-a6d2-bc05020448a2"] = Book{
+		ID:              bookId,
+		Title:           "Designing Data-Intensive Applications",
+		ISBN:            "9781492078005",
+		Description:     "The big ideas behind reliable, scalable data systems",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	}
+	service := NewService(newFakeBookRepo())
+	response, err := service.ViewBook(context.Background(), bookId)
+	require.NoError(t, err)
+	require.Equal(t, "Designing Data-Intensive Applications", response.Title)
+	require.Equal(t, "9781492078005", response.ISBN)
+	require.Equal(t, "The big ideas behind reliable, scalable data systems", response.Description)
+	require.Equal(t, 1988, response.PublicationYear)
+	require.Equal(t, 10, response.TotalCopies)
+	require.Equal(t, 10, response.AvailableCopies)
+
+}
+func  TestViewBookNotFound(t *testing.T) {
+	repository := newFakeBookRepo()
+	service := NewService(repository)
+
+	_, err := service.ViewBook(context.Background(), "Unknown book")
+
+	var domainErr *domain.Error
+	require.ErrorAs(t, err, &domainErr)
+	require.Equal(t, domain.KindNotFound, domainErr.Kind)
+	require.Contains(t, domainErr.Message, "Book not found")
 }
 func sampleRequest() UpdateBookRequest {
 	return UpdateBookRequest{
@@ -341,4 +388,13 @@ func (f *fakeBookRepo) FindBooksByAuthorID(_ context.Context, authorID string) (
 	}
 
 	return response, nil
+}
+
+func (f *fakeBookRepo) ViewBook(ctx context.Context, id string) (Book, error) {
+	for _, book := range f.books {
+		if book.ID == id {
+			return book, nil
+		}
+	}
+	return Book{}, nil
 }
