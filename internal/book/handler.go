@@ -37,3 +37,47 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	}
 	return httpx.WriteJSON(c, fiber.StatusOK, response)
 }
+
+func (h *Handler) AddBook(c fiber.Ctx) error {
+	principal, ok := auth.PrincipalFrom(c.Context())
+	if !ok {
+		return domain.Unauthorized("Authentication is required")
+	}
+
+	if !principal.HasAny(user.RoleAdmin, user.RoleLibrarian) {
+		return domain.Forbidden()
+	}
+
+	var request CreateBookRequest
+
+	if err := httpx.Decode(c, &request); err != nil {
+		return err
+	}
+
+	response, err := h.service.AddBook(c.Context(), request)
+	if err != nil {
+		return err
+	}
+
+	return httpx.WriteJSON(c, fiber.StatusCreated, response)
+}
+
+func (h *Handler) ViewBook(c fiber.Ctx) error {
+	principal, ok := auth.PrincipalFrom(c.Context())
+	if !ok {
+		return domain.Unauthorized("Autentication is required")
+	}
+
+	if !principal.HasAny(user.RoleAdmin, user.RoleLibrarian, user.RoleMember) {
+		return domain.Forbidden()
+	}
+
+	id := c.Params("id")
+	response, err := h.service.ViewBook(c.Context(), id)
+
+	if err != nil {
+		return err
+	}
+
+	return httpx.WriteJSON(c, fiber.StatusOK, response)
+}

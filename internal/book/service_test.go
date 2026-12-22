@@ -2,10 +2,12 @@ package book
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/HemanthGowda/library-management-go/internal/author"
 	"github.com/HemanthGowda/library-management-go/internal/domain"
 )
 
@@ -17,6 +19,7 @@ func TestUpdateReplacesMutableFields(t *testing.T) {
 	response, err := service.Update(context.Background(), "book-1", UpdateBookRequest{
 		Title:           str("New Title"),
 		AuthorName:      str("New Author"),
+		AuthorID:        str("author-1"),
 		ISBN:            str("9780596009205"),
 		Description:     str("Updated description"),
 		PublicationYear: integer(2020),
@@ -60,6 +63,7 @@ func TestUpdateFailsWhenAvailableExceedsTotal(t *testing.T) {
 	_, err := service.Update(context.Background(), "book-1", UpdateBookRequest{
 		Title:           str("Title"),
 		AuthorName:      str("Author"),
+		AuthorID:        str("author-1"),
 		ISBN:            str("9780596009205"),
 		Description:     str("Desc"),
 		PublicationYear: integer(2020),
@@ -72,10 +76,216 @@ func TestUpdateFailsWhenAvailableExceedsTotal(t *testing.T) {
 	require.Contains(t, domainErr.Message, "Available copies")
 }
 
+func TestAddBookSuccessfully(t *testing.T) {
+	repository := newFakeBookRepo()
+
+	repository.authors["author-1"] = author.AuthorResponse{
+		Id:   "author-1",
+		Name: "Paulo Coelho",
+	}
+
+	service := NewService(repository)
+
+	response, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "The Alchemist", response.Title)
+	require.Equal(t, "Paulo Coelho", response.AuthorName)
+	require.Equal(t, "author-1", response.AuthorID)
+	require.Equal(t, 10, response.TotalCopies)
+}
+
+func TestAddBookFailsWhenAuthorMissing(t *testing.T) {
+	repository := newFakeBookRepo()
+	service := NewService(repository)
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "missing-author",
+		ISBN:            "9780062315007",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+
+func TestAddBookFailsWhenISBNExists(t *testing.T) {
+	repository := newFakeBookRepo()
+
+	repository.authors["author-1"] = author.AuthorResponse{
+		Id:   "author-1",
+		Name: "Paulo Coelho",
+	}
+
+	repository.books["book-1"] = Book{
+		ID:   "book-1",
+		ISBN: "9780062315007",
+	}
+
+	service := NewService(repository)
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	var domainErr *domain.Error
+	require.ErrorAs(t, err, &domainErr)
+	require.Equal(t, domain.KindConflict, domainErr.Kind)
+}
+
+func TestAddBookFailsWhenTitleEmpty(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+
+func TestEmptyISBNRejects(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+func TestAddBookFailsWhenISBNInvalid(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "12345",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+
+func TestAddBookFailsWhenYearInvalid(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		PublicationYear: 1200,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+
+func TestAddBookFailsWhenAvailableExceedsTotal(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		PublicationYear: 1988,
+		TotalCopies:     5,
+		AvailableCopies: 8,
+	})
+
+	require.Error(t, err)
+}
+
+func TestAddBookFailsWhenDescriptionTooLong(t *testing.T) {
+	service := NewService(newFakeBookRepo())
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "author-1",
+		ISBN:            "9780062315007",
+		Description:     strings.Repeat("a", 2001),
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	})
+
+	require.Error(t, err)
+}
+func TestViewBook(t *testing.T) {
+	repository := newFakeBookRepo()
+	bookId := "2ef7a608-dc9b-454e-a6d2-bc05020448a2"
+
+	repository.books[bookId] = Book{
+		ID:              bookId,
+		Title:           "Designing Data-Intensive Applications",
+		AuthorID:        "author-1",
+		AuthorName:      "Martin Kleppmann",
+		ISBN:            "9781492078005",
+		Description:     "The big ideas behind reliable, scalable data systems",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	}
+
+	repository.authors["author-1"] = author.AuthorResponse{
+		Id:   "author-1",
+		Name: "Martin Kleppmann",
+	}
+
+	service := NewService(repository)
+	response, err := service.ViewBook(context.Background(), bookId)
+
+	require.NoError(t, err)
+	require.Equal(t, "Designing Data-Intensive Applications", response.Title)
+	require.Equal(t, "Martin Kleppmann", response.AuthorName)
+	require.Equal(t, "9781492078005", response.ISBN)
+	require.Equal(t, "The big ideas behind reliable, scalable data systems", response.Description)
+	require.Equal(t, 1988, response.PublicationYear)
+	require.Equal(t, 10, response.TotalCopies)
+	require.Equal(t, 10, response.AvailableCopies)
+	require.Equal(t, "Martin Kleppmann", response.Author.Name)
+}
+func TestViewBookNotFound(t *testing.T) {
+	repository := newFakeBookRepo()
+	service := NewService(repository)
+
+	_, err := service.ViewBook(context.Background(), "Unknown book")
+
+	var domainErr *domain.Error
+	require.ErrorAs(t, err, &domainErr)
+	require.Equal(t, domain.KindNotFound, domainErr.Kind)
+	require.Contains(t, domainErr.Message, "Book not found")
+}
 func sampleRequest() UpdateBookRequest {
 	return UpdateBookRequest{
 		Title:           str("Title"),
 		AuthorName:      str("Author"),
+		AuthorID:        str("author-1"),
 		ISBN:            str("9780596009205"),
 		Description:     str("Desc"),
 		PublicationYear: integer(2020),
@@ -88,11 +298,16 @@ func str(value string) *string { return &value }
 func integer(value int) *int   { return &value }
 
 type fakeBookRepo struct {
-	books map[string]Book
+	books   map[string]Book
+	authors map[string]author.AuthorResponse
 }
 
 func newFakeBookRepo() *fakeBookRepo {
-	return &fakeBookRepo{books: map[string]Book{}}
+	return &fakeBookRepo{
+		books:   map[string]Book{},
+		authors: map[string]author.AuthorResponse{},
+	}
+
 }
 
 func (f *fakeBookRepo) FindByID(_ context.Context, id string) (Book, error) {
@@ -132,4 +347,65 @@ func (f *fakeBookRepo) ExistsByISBN(_ context.Context, isbn string) (bool, error
 func (f *fakeBookRepo) Insert(_ context.Context, book Book) (Book, error) {
 	f.books[book.ID] = book
 	return book, nil
+}
+
+func (f *fakeBookRepo) AssignAuthor(_ context.Context, bookID, authorID string) error {
+	book, ok := f.books[bookID]
+	if !ok {
+		return ErrNotFound
+	}
+
+	a, ok := f.authors[authorID]
+	if !ok {
+		return ErrAuthorNotFound
+	}
+
+	book.AuthorID = authorID
+	book.AuthorName = a.Name
+	f.books[bookID] = book
+
+	return nil
+}
+
+func (f *fakeBookRepo) GetAuthor(_ context.Context, bookID string) (author.AuthorResponse, error) {
+	book, ok := f.books[bookID]
+	if !ok {
+		return author.AuthorResponse{}, ErrNotFound
+	}
+
+	a, ok := f.authors[book.AuthorID]
+	if !ok {
+		return author.AuthorResponse{}, ErrAuthorNotFound
+	}
+
+	return a, nil
+}
+func (f *fakeBookRepo) FindBooksByAuthorID(_ context.Context, authorID string) (AuthorBooksResponse, error) {
+	a, ok := f.authors[authorID]
+	if !ok {
+		return AuthorBooksResponse{}, ErrAuthorNotFound
+	}
+
+	response := AuthorBooksResponse{
+		AuthorID:   a.Id,
+		AuthorName: a.Name,
+		Books:      []Book{},
+	}
+
+	for _, book := range f.books {
+		if book.AuthorID == authorID {
+			response.Books = append(response.Books, book)
+		}
+	}
+
+	return response, nil
+}
+
+func (f *fakeBookRepo) ViewBook(ctx context.Context, id string) (Book, error) {
+    for _, book := range f.books {
+        if book.ID == id {
+            return book, nil
+        }
+    }
+    return Book{}, ErrNotFound
 }
