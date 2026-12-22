@@ -412,4 +412,49 @@ PAGE : 2
     "path": "/api/v1/books"
 }
 ```
+# Task 8 (view book)
+
+- A librarian or an administrator can view a book. 
+
+- author details should be fetched from authors
+
+**Implemented URL**
+GET http://localhost:8080/api/v1/books/{id}
+
+- response for known author
+
+```bash
+{
+    "id": "38699871-9457-495a-a701-2725cf86ebfe",
+    "title": "Ammas dairy",
+    "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+    "authorName": "Divya",
+    "isbn": "9780072378952",
+    "description": "A story about two people",
+    "publicationYear": 1988,
+    "totalCopies": 10,
+    "availableCopies": 10,
+    "createdAt": "0001-01-01T00:00:00Z",
+    "updatedAt": "0001-01-01T00:00:00Z",
+    "author": {
+        "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+        "name": "Divya",
+        "biography": "",
+        "birth": 2006,
+        "nationality": "indian",
+        "created_at": "2026-11-25T11:54:46.055032Z",
+        "updated_at": "2026-11-25T11:54:46.055032Z"
+    }
+```
+- response for unkown author id
+
+```bash
+{
+    "timestamp": "2026-12-03T13:33:42.142269715Z",
+    "status": 404,
+    "error": "Not Found",
+    "message": "Author not found",
+    "path": "/api/v1/books"
+}
+```
 

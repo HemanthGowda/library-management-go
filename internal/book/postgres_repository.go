@@ -268,12 +268,14 @@ func (r *PostgresRepository) FindBooksByAuthorID(ctx context.Context, authorID s
 
 func (r *PostgresRepository) ViewBook(ctx context.Context, ID string) (Book, error) {
 	var book Book
+
 	query := `
-		SELECT  id, title, author, isbn, description, publication_year, 
-				total_copies, available_copies
+		SELECT
+			id::text, title, author_name, isbn, description, publication_year, total_copies, available_copies
 		FROM books
 		WHERE id = $1
 	`
+
 	err := r.pool.QueryRow(ctx, query, ID).Scan(
 		&book.ID,
 		&book.Title,
@@ -284,6 +286,10 @@ func (r *PostgresRepository) ViewBook(ctx context.Context, ID string) (Book, err
 		&book.TotalCopies,
 		&book.AvailableCopies,
 	)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Book{}, ErrNotFound
+	}
 
 	if err != nil {
 		return Book{}, err

@@ -68,7 +68,7 @@ func (h *Handler) ViewBook(c fiber.Ctx) error {
 		return domain.Unauthorized("Autentication is required")
 	}
 
-	if !principal.HasAny(user.RoleAdmin, user.RoleLibrarian) {
+	if !principal.HasAny(user.RoleAdmin, user.RoleLibrarian, user.RoleMember) {
 		return domain.Forbidden()
 	}
 
@@ -79,5 +79,5 @@ func (h *Handler) ViewBook(c fiber.Ctx) error {
 		return err
 	}
 
-	return httpx.WriteJSON(c, fiber.StatusCreated, response)
+	return httpx.WriteJSON(c, fiber.StatusOK, response)
 }

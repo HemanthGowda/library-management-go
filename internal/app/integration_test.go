@@ -516,30 +516,48 @@ func TestAdminCanViewBook(t *testing.T) {
 	reset(t)
 
 	insertUser(t, "admin@library.local", "Change123!", "Library Admin", "ADMIN")
+	token := login(t, "admin@library.local", "Change123!")
 
-	token := login(t, "admin@library.local", "ChangeMe123!")
-	authorID := insertAuthor(t, "Paulo Coelho", "Brazilian novelist", 1947, "Brazilian")
-	status, body := request(t, http.MethodGet, "/api/v1/books/"+authorID, token, nil)
+	bookID := insertBook(t)
+
+	status, body := request(t, http.MethodGet, "/api/v1/books/"+bookID, token, nil)
 
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, "Paulo Coelho", body["name"])
+	require.NotEmpty(t, body["title"])
 }
+
 func TestLibrarianCanViewBook(t *testing.T) {
 	reset(t)
 
 	insertUser(t, "librarian@library.local", "LibrarianPass1", "Library Staff", "LIBRARIAN")
 	token := login(t, "librarian@library.local", "LibrarianPass1")
 
-	authorID := insertAuthor(t, "Paulo Coelho", "Brazilian novelist", 1947, "Brazilian")
-	status, body := request(t, http.MethodGet, "/api/v1/books/"+authorID, token, nil)
+	bookID := insertBook(t)
+
+	status, body := request(t, http.MethodGet, "/api/v1/books/"+bookID, token, nil)
 
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, "Paulo Coelho", body["name"])
-
+	require.NotEmpty(t, body["title"])
 }
+
+func TestMemberCanViewBook(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "member@library.local", "MemberPass1", "Library Member", "MEMBER")
+	token := login(t, "member@library.local", "MemberPass1")
+
+	bookID := insertBook(t)
+
+	status, _ := request(t, http.MethodGet, "/api/v1/books/"+bookID, token, nil)
+
+	require.Equal(t, http.StatusOK, status)
+}
+
 func TestUnauthenticatedUserCannotViewBook(t *testing.T) {
 	reset(t)
-	status, _ := request(t, http.MethodGet, "/api/v1/books", "", nil)
+
+	status, _ := request(t, http.MethodGet, "/api/v1/books/some-book-id", "", nil)
+
 	require.Equal(t, http.StatusUnauthorized, status)
 }
 

@@ -239,27 +239,38 @@ func TestAddBookFailsWhenDescriptionTooLong(t *testing.T) {
 func TestViewBook(t *testing.T) {
 	repository := newFakeBookRepo()
 	bookId := "2ef7a608-dc9b-454e-a6d2-bc05020448a2"
-	repository.books["2ef7a608-dc9b-454e-a6d2-bc05020448a2"] = Book{
+
+	repository.books[bookId] = Book{
 		ID:              bookId,
 		Title:           "Designing Data-Intensive Applications",
+		AuthorID:        "author-1",
+		AuthorName:      "Martin Kleppmann",
 		ISBN:            "9781492078005",
 		Description:     "The big ideas behind reliable, scalable data systems",
 		PublicationYear: 1988,
 		TotalCopies:     10,
 		AvailableCopies: 10,
 	}
-	service := NewService(newFakeBookRepo())
+
+	repository.authors["author-1"] = author.AuthorResponse{
+		Id:   "author-1",
+		Name: "Martin Kleppmann",
+	}
+
+	service := NewService(repository)
 	response, err := service.ViewBook(context.Background(), bookId)
+
 	require.NoError(t, err)
 	require.Equal(t, "Designing Data-Intensive Applications", response.Title)
+	require.Equal(t, "Martin Kleppmann", response.AuthorName)
 	require.Equal(t, "9781492078005", response.ISBN)
 	require.Equal(t, "The big ideas behind reliable, scalable data systems", response.Description)
 	require.Equal(t, 1988, response.PublicationYear)
 	require.Equal(t, 10, response.TotalCopies)
 	require.Equal(t, 10, response.AvailableCopies)
-
+	require.Equal(t, "Martin Kleppmann", response.Author.Name)
 }
-func  TestViewBookNotFound(t *testing.T) {
+func TestViewBookNotFound(t *testing.T) {
 	repository := newFakeBookRepo()
 	service := NewService(repository)
 
@@ -391,10 +402,10 @@ func (f *fakeBookRepo) FindBooksByAuthorID(_ context.Context, authorID string) (
 }
 
 func (f *fakeBookRepo) ViewBook(ctx context.Context, id string) (Book, error) {
-	for _, book := range f.books {
-		if book.ID == id {
-			return book, nil
-		}
-	}
-	return Book{}, nil
+    for _, book := range f.books {
+        if book.ID == id {
+            return book, nil
+        }
+    }
+    return Book{}, ErrNotFound
 }

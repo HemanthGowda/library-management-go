@@ -260,11 +260,10 @@ func (s *Service) AddBook(ctx context.Context, request CreateBookRequest) (BookR
 
 	authorDetails, err := s.repository.FindBooksByAuthorID(ctx, request.AuthorID)
 
-	if errors.Is(err, ErrAuthorNotFound) {
-		return BookResponse{}, domain.NotFound("Author not found")
-	}
-
 	if err != nil {
+		if errors.Is(err, ErrAuthorNotFound) {
+			return BookResponse{}, domain.NotFound("Author not found")
+		}
 		return BookResponse{}, err
 	}
 
@@ -292,21 +291,19 @@ func (s *Service) AddBook(ctx context.Context, request CreateBookRequest) (BookR
 
 	inserted, err := s.repository.Insert(ctx, newBook)
 
-	if errors.Is(err, ErrDuplicate) {
-		return BookResponse{}, domain.Conflict("ISBN is already assigned to another book")
-	}
-
 	if err != nil {
+		if errors.Is(err, ErrDuplicate) {
+			return BookResponse{}, domain.Conflict("ISBN is already assigned to another book")
+		}
 		return BookResponse{}, err
 	}
 
 	err = s.repository.AssignAuthor(ctx, inserted.ID, request.AuthorID)
 
-	if errors.Is(err, ErrAuthorNotFound) {
-		return BookResponse{}, domain.NotFound("Author not found")
-	}
-
 	if err != nil {
+		if errors.Is(err, ErrAuthorNotFound) {
+			return BookResponse{}, domain.NotFound("Author not found")
+		}
 		return BookResponse{}, err
 	}
 
@@ -315,32 +312,53 @@ func (s *Service) AddBook(ctx context.Context, request CreateBookRequest) (BookR
 		return BookResponse{}, err
 	}
 
-	response := toResponse(inserted)
-	response.AuthorID = request.AuthorID
-	response.AuthorName = authorResponse.Name
-	response.Author = authorResponse
-
-	return response, nil
+	return BookResponse{
+		ID:              inserted.ID,
+		Title:           inserted.Title,
+		AuthorID:        request.AuthorID,
+		AuthorName:      authorResponse.Name,
+		ISBN:            inserted.ISBN,
+		Description:     inserted.Description,
+		PublicationYear: inserted.PublicationYear,
+		TotalCopies:     inserted.TotalCopies,
+		AvailableCopies: inserted.AvailableCopies,
+		CreatedAt:       inserted.CreatedAt,
+		UpdatedAt:       inserted.UpdatedAt,
+		Author:          authorResponse,
+	}, nil
 }
 
-func (s *Service) ViewBook(ctx context.Context, ID string) (Book, error) {
+func (s *Service) ViewBook(ctx context.Context, ID string) (BookResponse, error) {
 	book, err := s.repository.ViewBook(ctx, ID)
 
 	if err != nil {
-		if err == ErrNotFound {
-			return Book{}, ctx.Err()
+		if errors.Is(err, ErrNotFound) {
+			return BookResponse{}, domain.NotFound("Book not found")
 		}
-		return Book{}, err
+		return BookResponse{}, err
 	}
-	return Book{
+
+	authorDetails, err := s.repository.GetAuthor(ctx, ID)
+	if err != nil {
+		return BookResponse{}, err
+	}
+
+	return BookResponse{
+		ID:              book.ID,
 		Title:           book.Title,
+		AuthorID:        authorDetails.Id,
+		AuthorName:      authorDetails.Name,
 		ISBN:            book.ISBN,
 		Description:     book.Description,
 		PublicationYear: book.PublicationYear,
 		TotalCopies:     book.TotalCopies,
 		AvailableCopies: book.AvailableCopies,
+		CreatedAt:       book.CreatedAt,
+		UpdatedAt:       book.UpdatedAt,
+		Author:          authorDetails,
 	}, nil
 }
+
 func toResponse(book Book) BookResponse {
 	return BookResponse{
 		ID:              book.ID,
