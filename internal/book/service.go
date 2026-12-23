@@ -361,22 +361,13 @@ func (s *Service) ViewBook(ctx context.Context, ID string) (BookResponse, error)
 
 func (s *Service) RemoveBook(ctx context.Context, id string) (BookResponse, error) {
 	_, err := s.repository.ViewBook(ctx, id)
-	if err == 	ErrNotFound {
+	if err == ErrNotFound {
 		return BookResponse{}, domain.NotFound("Book not Found")
 	}
 
 	if err != nil {
 		return BookResponse{}, err
 	}
-
-	// hasLoan, err := s.repository.HasLoan(ctx, id)
-	// if err != nil {
-	// 	return BookResponse{}, err
-	// }
-
-	// if hasLoan {
-	// 	return BookResponse{}, domain.Conflict("Author has Loan, can't be removed")
-	// }
 
 	deleteBook, err := s.repository.DeleteBook(ctx, id)
 	if err != nil {
