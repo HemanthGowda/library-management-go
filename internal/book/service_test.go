@@ -281,6 +281,40 @@ func TestViewBookNotFound(t *testing.T) {
 	require.Equal(t, domain.KindNotFound, domainErr.Kind)
 	require.Contains(t, domainErr.Message, "Book not found")
 }
+func TestBookRemovedSuccessfully(t *testing.T) {
+	repository := newFakeBookRepo()
+	bookId := "2ef7a608-dc9b-454e-a6d2-bc05020448a2"
+
+	repository.books[bookId] = Book{
+		ID:              bookId,
+		Title:           "Designing Data-Intensive Applications",
+		AuthorID:        "author-1",
+		AuthorName:      "Martin Kleppmann",
+		ISBN:            "9781492078005",
+		Description:     "The big ideas behind reliable, scalable data systems",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 10,
+	}
+
+	service := NewService(repository)
+	response, err := service.RemoveBook(context.Background(), bookId)
+
+	require.NoError(t, err)
+	require.Equal(t, "Designing Data-Intensive Applications", response.Title)
+	require.NotContains(t, repository.books, "2ef7a608-dc9b-454e-a6d2-bc05020448a2")
+}
+func TestRejectsUnknownBooks(t *testing.T) {
+	repository := newFakeBookRepo()
+	service := NewService(repository)
+
+	_, err := service.RemoveBook(context.Background(), "Unknown Book")
+
+	var domainErr *domain.Error
+	require.ErrorAs(t, err, &domainErr)
+	require.Equal(t, domain.KindNotFound, domainErr.Kind)
+	require.Contains(t, domainErr.Message, "Book not Found")
+}
 func sampleRequest() UpdateBookRequest {
 	return UpdateBookRequest{
 		Title:           str("Title"),
@@ -401,11 +435,28 @@ func (f *fakeBookRepo) FindBooksByAuthorID(_ context.Context, authorID string) (
 	return response, nil
 }
 
-func (f *fakeBookRepo) ViewBook(ctx context.Context, id string) (Book, error) {
-    for _, book := range f.books {
-        if book.ID == id {
-            return book, nil
-        }
-    }
-    return Book{}, ErrNotFound
+func (f *fakeBookRepo) ViewBook(_ context.Context, id string) (Book, error) {
+	for _, book := range f.books {
+		if book.ID == id {
+			return book, nil
+		}
+	}
+	return Book{}, ErrNotFound
+}
+
+func (f *fakeBookRepo) HasLoan(_ context.Context, id string) (bool, error) {
+	if id == "2ef7a608-dc9b-454e-a6d2-bc05020448a2" {
+		return true, nil
+	}
+	return false, nil
+}
+
+func (f *fakeBookRepo) DeleteBook(_ context.Context, id string) (Book, error) {
+	for title, book := range f.books {
+		if book.ID == id {
+			delete(f.books, title)
+			return book, nil
+		}
+	}
+	return Book{}, ErrNotFound
 }

@@ -472,7 +472,7 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiError"
-        /api/v1/books:
+    /api/v1/books:
     post:
       tags: [Books]
       summary: Add a new book
@@ -506,3 +506,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+    /api/v1/books/{id}:
+    delete:
+      tags: [Books]
+      summary: delete books by the id
+      description: public endpoint will delete existing book 
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorResponse"
+            example:
+             id: "38699871-9457-495a-a701-2725cf86ebfe"
+             title: "Ammas dairy"
+             authorId: "0316a7f9-571a-40d2-b4bd-c2544ca69dcf"
+             authorName: "Divya"
+             isbn: "9780072378952"
+             description: "A story about two people"
+             publicationYear: 1988
+             totalCopies: 10
+             availableCopies: 10
+      responses:
+      "201":
+        description: Author removed successfull
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schema/AuthorResponse"
+      "400":
+        description: Validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"    
