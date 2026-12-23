@@ -298,6 +298,50 @@ func (r *PostgresRepository) ViewBook(ctx context.Context, ID string) (Book, err
 	return book, nil
 }
 
+func (r *PostgresRepository) HasLoan(ctx context.Context, id string) (bool, error) {
+	var exists bool
+
+	err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS(
+			SELECT 1 FROM books
+            WHERE id = $1
+			)`, id,
+		).Scan(&exists)
+
+		return exists, err
+}
+
+func (r *PostgresRepository) DeleteBook(ctx context.Context, id string) (Book, error) {
+	var book Book
+
+	_, err := r.pool.Exec(ctx, `DELETE FROM book_author WHERE book_id = $1`, id)
+	if err != nil {
+		return Book{}, err
+	}
+
+	err = r.pool.QueryRow(ctx,
+		`DELETE FROM books
+		WHERE id = $1
+		RETURNING id, title, author_name, isbn, description, publication_year, total_copies, available_copies`,
+		id,
+	).Scan(
+		&book.ID,
+		&book.Title,
+		&book.AuthorName,
+		&book.ISBN,
+		&book.Description,
+		&book.PublicationYear,
+		&book.TotalCopies,
+		&book.AvailableCopies,
+	)
+
+	if err != nil {
+		return Book{}, err
+	}
+
+	return book, nil
+}
+
 type scanner interface {
 	Scan(dest ...any) error
 }

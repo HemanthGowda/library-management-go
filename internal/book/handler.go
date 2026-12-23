@@ -81,3 +81,26 @@ func (h *Handler) ViewBook(c fiber.Ctx) error {
 
 	return httpx.WriteJSON(c, fiber.StatusOK, response)
 }
+
+func (h *Handler) RemoveBook(c fiber.Ctx) error {
+	principal, ok := auth.PrincipalFrom(c.Context())
+
+	if !ok {
+		return  domain.Unauthorized("Autentication is required")
+	}
+
+	if !principal.HasAny(user.RoleAdmin, user.RoleLibrarian) {
+		return domain.Forbidden()
+	}
+
+	id := c.Params("id")
+	response, err := h.service.RemoveBook(c.Context(), id)
+	if err != nil {
+		return err
+	}
+
+	return httpx.WriteJSON(c, fiber.StatusOK, map[string]interface{}{
+		"Book": response.Title,
+		"Message": "Book Deleted successfully",
+	})
+}

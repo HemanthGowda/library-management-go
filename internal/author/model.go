@@ -31,5 +31,5 @@ type AuthorResponse struct {
 
 type PaginatedResponse struct {
 	Author []AuthorResponse `json:"data"`
-	Total  int      `json:"total"`
+	Total  int              `json:"total"`
 }

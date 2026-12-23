@@ -472,7 +472,7 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ApiError"
-        /api/v1/books:
+    /api/v1/books:
     post:
       tags: [Books]
       summary: Add a new book

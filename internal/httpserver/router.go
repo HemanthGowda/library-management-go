@@ -65,6 +65,7 @@ func NewRouter(deps Dependencies) (*fiber.App, error) {
 	app.Put("/api/v1/authors/:id", deps.Author.Update)
 	app.Post("/api/v1/books", deps.Books.AddBook)
 	app.Get("/api/v1/books/:id", deps.Books.ViewBook)
+	app.Delete("/api/v1/books/:id",deps.Books.RemoveBook)
 	app.Use(unmatchedRoute)
 
 	return app, nil

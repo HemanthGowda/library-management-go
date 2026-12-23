@@ -457,4 +457,33 @@ GET http://localhost:8080/api/v1/books/{id}
     "path": "/api/v1/books"
 }
 ```
+# Remove book
 
+- book should be removed from the library management
+- to remove book, book should be exists
+- unauthorized members cant remove the books
+- Removal is refused while any copy of that book is still on loan
+
+**Implemented URL**
+(DELETE) http://localhost:8080/api/v1/books/{id}
+
+- response from the known author
+
+```bash
+{
+    "Book": "murkami",
+    "Message": "Book Deleted successfully"
+}
+```
+
+- response from deleting book thats already deleted / book dosent exists
+
+```bash
+{
+    "timestamp": "2026-12-23T09:51:02.930534285Z",
+    "status": 404,
+    "error": "Not Found",
+    "message": "Book not Found",
+    "path": "/api/v1/books/d52b19ac-3e89-41c2-aa82-73eb2debc55e"
+}
+```
