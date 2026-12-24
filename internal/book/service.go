@@ -359,6 +359,28 @@ func (s *Service) ViewBook(ctx context.Context, ID string) (BookResponse, error)
 	}, nil
 }
 
+func (s *Service) SearchBooks(ctx context.Context, title, authorName, isbn string, page int, limit int) (SearchBooksResponse, error) {
+
+	offset := (page - 1) * limit
+
+	books, err := s.repository.SearchBooks(ctx, title, authorName, isbn, limit, offset)
+
+	if err != nil {
+		return SearchBooksResponse{}, err
+	}
+
+	total, err := s.repository.CountBooks(ctx, title, authorName, isbn)
+
+	if err != nil {
+		return SearchBooksResponse{}, err
+	}
+
+	return SearchBooksResponse{
+		Books: books,
+		Total: total,
+	}, nil
+}
+
 func (s *Service) RemoveBook(ctx context.Context, id string) (BookResponse, error) {
 	_, err := s.repository.ViewBook(ctx, id)
 	if err == ErrNotFound {

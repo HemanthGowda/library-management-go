@@ -3,6 +3,8 @@ package book
 import (
 	"context"
 	"errors"
+	"strings"
+
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -340,6 +342,89 @@ func (r *PostgresRepository) DeleteBook(ctx context.Context, id string) (Book, e
 	}
 
 	return book, nil
+}
+func (r *PostgresRepository) CountBooks(ctx context.Context, title, authorName, isbn string) (int, error) {
+
+	var count int
+
+	err := r.pool.QueryRow(ctx, `
+        SELECT COUNT(DISTINCT b.id)
+        FROM books b
+        JOIN book_author ba ON ba.book_id = b.id
+        JOIN authors a ON a.id = ba.author_id
+        WHERE b.title ILIKE $1
+        AND a.name ILIKE $2
+        AND LOWER(REPLACE(b.isbn, '-', '')) LIKE $3
+    `, "%"+strings.TrimSpace(title)+"%", "%"+strings.TrimSpace(authorName)+"%", "%"+strings.ReplaceAll(strings.ToLower(isbn), "-", "")+"%").Scan(&count)
+
+	return count, err
+}
+
+func (r *PostgresRepository) SearchBooks(ctx context.Context, title, authorName, isbn string, limit, offset int) ([]BookResponse, error) {
+	query := `
+		SELECT
+			b.id::text, b.title, b.isbn, b.description, b.publication_year, b.total_copies, b.available_copies,
+			b.created_at, b.updated_at,
+			a.id::text, a.name, a.biography, a.birth, a.nationality,
+			a.created_at, a.updated_at
+		FROM books b
+		JOIN book_author ba ON ba.book_id = b.id
+		JOIN authors a ON a.id = ba.author_id
+		WHERE
+			($1 = '' OR b.title ILIKE '%' || $1 || '%')
+			AND ($2 = '' OR a.name ILIKE '%' || $2 || '%')
+			AND ($3 = '' OR LOWER(REPLACE(b.isbn, '-', '')) LIKE '%' || LOWER(REPLACE($3, '-', '')) || '%')
+		ORDER BY b.title ASC
+		LIMIT $4 OFFSET $5
+	`
+	rows, err := r.pool.Query(ctx, query, strings.TrimSpace(title), strings.TrimSpace(authorName), strings.TrimSpace(isbn), limit, offset)
+
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var books []BookResponse
+
+	for rows.Next() {
+		var book BookResponse
+		var authorDetails author.AuthorResponse
+
+		err := rows.Scan(
+			&book.ID,
+			&book.Title,
+			&book.ISBN,
+			&book.Description,
+			&book.PublicationYear,
+			&book.TotalCopies,
+			&book.AvailableCopies,
+			&book.CreatedAt,
+			&book.UpdatedAt,
+			&authorDetails.Id,
+			&authorDetails.Name,
+			&authorDetails.Biography,
+			&authorDetails.Birth,
+			&authorDetails.Nationality,
+			&authorDetails.CreatedAt,
+			&authorDetails.UpdatedAt,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
+		book.AuthorID = authorDetails.Id
+		book.AuthorName = authorDetails.Name
+		book.Author = authorDetails
+
+		books = append(books, book)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return books, nil
 }
 
 type scanner interface {

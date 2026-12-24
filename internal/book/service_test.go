@@ -315,6 +315,241 @@ func TestRejectsUnknownBooks(t *testing.T) {
 	require.Equal(t, domain.KindNotFound, domainErr.Kind)
 	require.Contains(t, domainErr.Message, "Book not Found")
 }
+func TestSearchBooks(t *testing.T) {
+	repository := newFakeBookRepo()
+
+	repository.authors["0316a7f9-571a-40d2-b4bd-c2544ca69dcf"] = author.AuthorResponse{
+		Id:          "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		Name:        "Paulo Coelho",
+		Biography:   "Brazilian novelist",
+		Birth:       1947,
+		Nationality: "Brazilian",
+	}
+
+	repository.authors["95164d34-b70a-4cf9-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4cf9-aa71-6551d044941f",
+		Name:        "Mitch Albom",
+		Biography:   "American author",
+		Birth:       1958,
+		Nationality: "American",
+	}
+
+	service := NewService(repository)
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		ISBN:            "9780061122415",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 8,
+	})
+
+	_, err1 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "Tuesdays with Morrie",
+		AuthorID:        "95164d34-b70a-4cf9-aa71-6551d044941f",
+		ISBN:            "9780767905923",
+		Description:     "A story about life",
+		PublicationYear: 1997,
+		TotalCopies:     5,
+		AvailableCopies: 5,
+	})
+
+	require.NoError(t, err)
+	require.NoError(t, err1)
+
+	books, err2 := service.SearchBooks(context.Background(), "The", "", "", 1, 2)
+
+	require.NoError(t, err2)
+	require.Equal(t, 1, len(books.Books))
+	require.Equal(t, 1, books.Total)
+	require.Equal(t, "The Alchemist", books.Books[0].Title)
+	require.Equal(t, "Paulo Coelho", books.Books[0].Author.Name)
+}
+
+func TestPageOnePageContainsTwoRecords(t *testing.T) {
+	repository := newFakeBookRepo()
+
+	repository.authors["0316a7f9-571a-40d2-b4bd-c2544ca69dcf"] = author.AuthorResponse{
+		Id:          "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		Name:        "Paulo Coelho",
+		Biography:   "Brazilian novelist",
+		Birth:       1947,
+		Nationality: "Brazilian",
+	}
+
+	repository.authors["95164d34-b70a-4cf9-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4cf9-aa71-6551d044941f",
+		Name:        "Mitch Albom",
+		Biography:   "American author",
+		Birth:       1958,
+		Nationality: "American",
+	}
+
+	repository.authors["95164d34-b70a-4cf9-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4cf9-aa71-6551d044941f",
+		Name:        "Paulo Coelho",
+		Biography:   "Brazilian novelist",
+		Birth:       1947,
+		Nationality: "Brazilian",
+	}
+
+	repository.authors["95164d34-b70a-4987-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4987-aa71-6551d044941f",
+		Name:        "Mitch Albom",
+		Biography:   "American author",
+		Birth:       1958,
+		Nationality: "American",
+	}
+
+	service := NewService(repository)
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		ISBN:            "9780061122415",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 8,
+	})
+
+	_, err1 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "Tuesdays with Morrie",
+		AuthorID:        "95164d34-b70a-4cf9-aa71-6551d044941f",
+		ISBN:            "9780767905923",
+		Description:     "A story about life",
+		PublicationYear: 1997,
+		TotalCopies:     5,
+		AvailableCopies: 5,
+	})
+
+	_, err2 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Murkami",
+		AuthorID:        "95164d34-b70a-4cf9-aa71-6551d044941f",
+		ISBN:            "9780061109415",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 8,
+	})
+
+	_, err3 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The project hail mary",
+		AuthorID:        "95164d34-b70a-4987-aa71-6551d044941f",
+		ISBN:            "9780676905923",
+		Description:     "A story about life",
+		PublicationYear: 1997,
+		TotalCopies:     5,
+		AvailableCopies: 5,
+	})
+
+	require.NoError(t, err)
+	require.NoError(t, err1)
+	require.NoError(t, err2)
+	require.NoError(t, err3)
+
+	books, err4 := service.SearchBooks(context.Background(), "T", "", "", 1, 2)
+
+	require.NoError(t, err4)
+
+	require.Equal(t, 2, len(books.Books))
+	require.Equal(t, 4, books.Total)
+
+}
+
+func TestPageTwoPageContainsTwoRecords(t *testing.T) {
+	repository := newFakeBookRepo()
+
+	repository.authors["0316a7f9-571a-40d2-b4bd-c2544ca69dcf"] = author.AuthorResponse{
+		Id:          "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		Name:        "Paulo Coelho",
+		Biography:   "Brazilian novelist",
+		Birth:       1947,
+		Nationality: "Brazilian",
+	}
+
+	repository.authors["95164d34-b70a-4cf9-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4cf9-aa71-6551d044941f",
+		Name:        "Mitch Albom",
+		Biography:   "American author",
+		Birth:       1958,
+		Nationality: "American",
+	}
+
+	repository.authors["95164d34-b70a-4cf9-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4cf9-aa71-6551d044941f",
+		Name:        "Paulo Coelho",
+		Biography:   "Brazilian novelist",
+		Birth:       1947,
+		Nationality: "Brazilian",
+	}
+
+	repository.authors["95164d34-b70a-4987-aa71-6551d044941f"] = author.AuthorResponse{
+		Id:          "95164d34-b70a-4987-aa71-6551d044941f",
+		Name:        "Mitch Albom",
+		Biography:   "American author",
+		Birth:       1958,
+		Nationality: "American",
+	}
+
+	service := NewService(repository)
+
+	_, err := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Alchemist",
+		AuthorID:        "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+		ISBN:            "9780061122415",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 8,
+	})
+
+	_, err1 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "Tuesdays with Morrie",
+		AuthorID:        "95164d34-b70a-4cf9-aa71-6551d044941f",
+		ISBN:            "9780767905923",
+		Description:     "A story about life",
+		PublicationYear: 1997,
+		TotalCopies:     5,
+		AvailableCopies: 5,
+	})
+
+	_, err2 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The Murkami",
+		AuthorID:        "95164d34-b70a-4cf9-aa71-6551d044941f",
+		ISBN:            "9780061109415",
+		Description:     "A story about following dreams",
+		PublicationYear: 1988,
+		TotalCopies:     10,
+		AvailableCopies: 8,
+	})
+
+	_, err3 := service.AddBook(context.Background(), CreateBookRequest{
+		Title:           "The project hail mary",
+		AuthorID:        "95164d34-b70a-4987-aa71-6551d044941f",
+		ISBN:            "9780676905923",
+		Description:     "A story about life",
+		PublicationYear: 1997,
+		TotalCopies:     5,
+		AvailableCopies: 5,
+	})
+
+	require.NoError(t, err)
+	require.NoError(t, err1)
+	require.NoError(t, err2)
+	require.NoError(t, err3)
+
+	books, err4 := service.SearchBooks(context.Background(), "T", "", "", 1, 2)
+
+	require.NoError(t, err4)
+
+	require.Equal(t, 2, len(books.Books))
+	require.Equal(t, 4, books.Total)
+
+}
+
 func sampleRequest() UpdateBookRequest {
 	return UpdateBookRequest{
 		Title:           str("Title"),
@@ -379,6 +614,10 @@ func (f *fakeBookRepo) ExistsByISBN(_ context.Context, isbn string) (bool, error
 }
 
 func (f *fakeBookRepo) Insert(_ context.Context, book Book) (Book, error) {
+	if book.ID == "" {
+		book.ID = book.Title
+	}
+
 	f.books[book.ID] = book
 	return book, nil
 }
@@ -459,4 +698,50 @@ func (f *fakeBookRepo) DeleteBook(_ context.Context, id string) (Book, error) {
 		}
 	}
 	return Book{}, ErrNotFound
+}
+func (f *fakeBookRepo) SearchBooks(_ context.Context, title, authorName, isbn string, limit, offset int) ([]BookResponse, error) {
+	books := make([]BookResponse, 0)
+
+	for _, book := range f.books {
+		if strings.HasPrefix(strings.ToLower(book.Title), strings.ToLower(title)) {
+			authorDetails := f.authors[book.AuthorID]
+
+			books = append(books, BookResponse{
+				ID:              book.ID,
+				Title:           book.Title,
+				AuthorID:        book.AuthorID,
+				AuthorName:      authorDetails.Name,
+				ISBN:            book.ISBN,
+				Description:     book.Description,
+				PublicationYear: book.PublicationYear,
+				TotalCopies:     book.TotalCopies,
+				AvailableCopies: book.AvailableCopies,
+				Author:          authorDetails,
+			})
+		}
+	}
+
+	if offset >= len(books) {
+		return []BookResponse{}, nil
+	}
+
+	end := offset + limit
+
+	if end > len(books) {
+		end = len(books)
+	}
+
+	return books[offset:end], nil
+}
+
+func (f *fakeBookRepo) CountBooks(_ context.Context, title, authorName, isbn string) (int, error) {
+	var count int
+
+	for _, book := range f.books {
+		if strings.HasPrefix(strings.ToLower(book.Title), strings.ToLower(title)) {
+			count += 1
+		}
+	}
+
+	return count, nil
 }

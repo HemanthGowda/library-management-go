@@ -523,7 +523,7 @@ func TestAdminCanViewBook(t *testing.T) {
 	status, _ := request(t, http.MethodGet, "/api/v1/books/"+bookID, token, nil)
 
 	require.Equal(t, http.StatusOK, status)
-	
+
 }
 
 func TestLibrarianCanViewBook(t *testing.T) {
@@ -589,7 +589,6 @@ func TestAdminCanRemoveBook(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, status)
 
-
 }
 func TestLibrarianCanRemoveBooks(t *testing.T) {
 	reset(t)
@@ -604,7 +603,39 @@ func TestLibrarianCanRemoveBooks(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 
 }
+func TestAdminCanSearchBook(t *testing.T) {
+	reset(t)
+	insertUser(t, "admin@library.local", "ChangeMe123!", "Library Admin", "ADMIN")
 
+	token := login(t, "admin@library.local", "ChangeMe123!")
+	status, _ := request(t, http.MethodGet, "/api/v1/books", token, validBook())
+	require.Equal(t, http.StatusOK, status)
+
+}
+func TestMemberCanSearchBook(t *testing.T) {
+	reset(t)
+
+	insertUser(t, "member@library.local", "MemberPass1", "Library Member", "MEMBER")
+
+	token := login(t, "member@library.local", "MemberPass1")
+	status, _ := request(t, http.MethodGet, "/api/v1/books", token, validBook())
+	require.Equal(t, http.StatusOK, status)
+}
+func TestLibrarianCanSearchBook(t *testing.T) {
+	reset(t)
+	insertUser(t, "librarian@library.local", "LibrarianPass1", "Library Staff", "LIBRARIAN")
+
+	token := login(t, "librarian@library.local", "LibrarianPass1")
+	status, _ := request(t, http.MethodGet, "/api/v1/books", token, validBook())
+	require.Equal(t, http.StatusOK, status)
+}
+func TestUnauthenticatedUserCannotSearchBook(t *testing.T) {
+	reset(t)
+
+	status, _ := request(t, http.MethodGet, "/api/v1/books/some-book-id", "", nil)
+
+	require.Equal(t, http.StatusUnauthorized, status)
+}
 func login(t *testing.T, email, rawPassword string) string {
 	t.Helper()
 	status, body := request(t, http.MethodPost, "/api/v1/auth/login", "", map[string]any{

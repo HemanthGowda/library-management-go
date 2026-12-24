@@ -457,7 +457,225 @@ GET http://localhost:8080/api/v1/books/{id}
     "path": "/api/v1/books"
 }
 ```
-# Remove book
+# Task 9 (Search Book) 
+- An authorized persons can serach books deatils in catalog
+
+**Implemented URL**
+(GET) http://localhost:8080/api/v1/books?title=string&page=value&limit=value
+
+- Response for title = a
+
+```bash
+{
+    "books": [
+        {
+            "id": "38699871-9457-495a-a701-2725cf86ebfe",
+            "title": "Ammas dairy",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072378952",
+            "description": "A story about two people",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-03T13:30:53.414487Z",
+            "updatedAt": "2026-12-03T13:30:53.414487Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        },
+        {
+            "id": "2ae77993-9b21-4b7c-ac69-238b567c4a26",
+            "title": "Atomic habits",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072379752",
+            "description": "A story about two people",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-23T11:07:12.991404Z",
+            "updatedAt": "2026-12-23T11:07:12.991404Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        },
+        {
+            "id": "7f913f72-048a-40ea-955d-f65b3ec7dcf6",
+            "title": "murkami",
+            "authorId": "95164d34-b70a-4cf9-aa71-6551d044941f",
+            "authorName": "kavya",
+            "isbn": "9780072379890",
+            "description": "A story book",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-23T07:55:53.604949Z",
+            "updatedAt": "2026-12-23T07:55:53.604949Z",
+            "author": {
+                "id": "95164d34-b70a-4cf9-aa71-6551d044941f",
+                "name": "kavya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "",
+                "created_at": "2026-11-25T11:55:30.623075Z",
+                "updated_at": "2026-11-25T11:55:30.623075Z"
+            }
+        },
+        {
+            "id": "ce86f8ae-42df-4a45-a83d-2ec75f81a334",
+            "title": "The Alchemist",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072365082",
+            "description": "A story about following your dreams",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-11-28T13:55:29.023497Z",
+            "updatedAt": "2026-11-28T13:55:29.023497Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        }
+    ],
+    "total": 4
+}
+```
+
+- response for title = a, page = 1, limit = 2
+```bash
+{
+    "books": [
+        {
+            "id": "38699871-9457-495a-a701-2725cf86ebfe",
+            "title": "Ammas dairy",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072378952",
+            "description": "A story about two people",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-03T13:30:53.414487Z",
+            "updatedAt": "2026-12-03T13:30:53.414487Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        },
+        {
+            "id": "2ae77993-9b21-4b7c-ac69-238b567c4a26",
+            "title": "Atomic habits",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072379752",
+            "description": "A story about two people",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-23T11:07:12.991404Z",
+            "updatedAt": "2026-12-23T11:07:12.991404Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        }
+    ],
+    "total": 4
+}
+```
+
+- response for title = a, page = 2, limit = 2
+
+```bash
+{
+    "books": [
+        {
+            "id": "7f913f72-048a-40ea-955d-f65b3ec7dcf6",
+            "title": "murkami",
+            "authorId": "95164d34-b70a-4cf9-aa71-6551d044941f",
+            "authorName": "kavya",
+            "isbn": "9780072379890",
+            "description": "A story book",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-12-23T07:55:53.604949Z",
+            "updatedAt": "2026-12-23T07:55:53.604949Z",
+            "author": {
+                "id": "95164d34-b70a-4cf9-aa71-6551d044941f",
+                "name": "kavya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "",
+                "created_at": "2026-11-25T11:55:30.623075Z",
+                "updated_at": "2026-11-25T11:55:30.623075Z"
+            }
+        },
+        {
+            "id": "ce86f8ae-42df-4a45-a83d-2ec75f81a334",
+            "title": "The Alchemist",
+            "authorId": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+            "authorName": "Divya",
+            "isbn": "9780072365082",
+            "description": "A story about following your dreams",
+            "publicationYear": 1988,
+            "totalCopies": 10,
+            "availableCopies": 10,
+            "createdAt": "2026-11-28T13:55:29.023497Z",
+            "updatedAt": "2026-11-28T13:55:29.023497Z",
+            "author": {
+                "id": "0316a7f9-571a-40d2-b4bd-c2544ca69dcf",
+                "name": "Divya",
+                "biography": "",
+                "birth": 2006,
+                "nationality": "indian",
+                "created_at": "2026-11-25T11:54:46.055032Z",
+                "updated_at": "2026-11-25T11:54:46.055032Z"
+            }
+        }
+    ],
+    "total": 4
+}
+```
+- response for unavialbe title
+
+```bash
+{
+    "books": null,
+    "total": 0
+}
+```
+# Task 10 (Remove book)
 
 - book should be removed from the library management
 - to remove book, book should be exists

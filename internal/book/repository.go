@@ -18,10 +18,12 @@ type Repository interface {
 	Update(ctx context.Context, book Book) (Book, error)
 	ExistsByISBN(ctx context.Context, isbn string) (bool, error)
 	Insert(ctx context.Context, book Book) (Book, error)
-    AssignAuthor(ctx context.Context, bookID string, authorID string) error
+	AssignAuthor(ctx context.Context, bookID string, authorID string) error
 	GetAuthor(ctx context.Context, bookID string) (author.AuthorResponse, error)
 	FindBooksByAuthorID(ctx context.Context, authorID string) (AuthorBooksResponse, error)
 	ViewBook(ctx context.Context, authorID string) (Book, error)
 	DeleteBook(ctx context.Context, id string) (Book, error)
 	HasLoan(ctx context.Context, id string) (bool, error)
+	SearchBooks(ctx context.Context, title, authorName, isbn string, limit, offset int) ([]BookResponse, error)
+	CountBooks(ctx context.Context, title, authorName, isbn string) (int, error)
 }

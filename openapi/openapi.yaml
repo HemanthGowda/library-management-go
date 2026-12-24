@@ -493,6 +493,27 @@ paths:
               publicationYear: 1988
               totalCopies: 10
               availableCopies: 10
+      get:
+        tags: [books]
+        summary: search book details through title
+        description: public end point will search existing book
+        requestBody:
+          required: false
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorResponse"
+              example:
+                id: "38699871-9457-495a-a701-2725cf86ebfe"
+                title: "Ammas dairy"
+                authorId: "0316a7f9-571a-40d2-b4bd-c2544ca69dcf"
+                authorName: "Divya"
+                isbn: "9780072378952"
+                description: "A story about two people"
+                publicationYear: 1988
+                totalCopies: 10
+                availableCopies: 10
+     
       responses:
         "201":
           description: Book successfully added
@@ -506,3 +527,4 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+      

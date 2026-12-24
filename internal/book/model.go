@@ -62,3 +62,7 @@ type AuthorBooksResponse struct {
 	Books      []Book `json:"books"`
 }
 
+type SearchBooksResponse struct {
+	Books []BookResponse `json:"books"`
+	Total int            `json:"total"`
+}
