@@ -118,7 +118,8 @@ components:
             type: string
     UpdateBookRequest:
       type: object
-      required: [title, authorName, isbn, publicationYear, totalCopies, availableCopies]
+      required:
+        [title, authorName, isbn, publicationYear, totalCopies, availableCopies]
       properties:
         title:
           type: string
@@ -170,6 +171,61 @@ components:
         updatedAt:
           type: string
           format: date-time
+    CreateAuthorRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        biography:
+          type: string
+        birth:
+          type: integer
+        nationality:
+          type: string
+    AuthorResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        biography:
+          type: string
+        birth:
+          type: integer
+        nationality:
+          type: string
+    PaginatedResponse:
+      type: object
+      properties:
+        Author:
+          type: map
+        Total:
+          type: integer
+    CreateBookRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        authorId:
+          type: string
+        isbn:
+          type: string
+        description:
+          type: string
+        publicationYear:
+          type: int
+        totalCopies:
+          type: int
+        availableCopies:
+          type: int
+    AuthorBooksResponse:
+      type: object
+      properties:
+        author_id:
+          type: string
+        author_name:
+          type: string
+        books:
+          type: map  
 paths:
   /api/v1/users:
     post:
@@ -295,3 +351,180 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /api/v1/authors/:id:
+    get:
+      tags: [Authors]
+      summary: View author details through the author id
+      description: public endpoint will view existing author
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorResponse"
+            example:
+              name: Alice
+              biography: I am an author
+              birth: 1995
+              nationality: mexican
+    responses:
+      "201":
+        description: Author successfully viewed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schema/AuthorResponse"
+      "400":
+        description: Validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"
+      "409":
+        description: Author dosent exist
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"
+  /api/v1/authors:
+    get:
+      tags: [Authors]
+      summary: search author details through the name
+      description: public endpoint will search existing author
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorResponse"
+            example:
+              name: Alice
+              biography: I am an author
+              birth: 1995
+              nationality: mexican
+    responses:
+      "201":
+        description: Author search successfull
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schema/AuthorResponse"
+      "400":
+        description: Validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"
+  /api/v1/authors/{id}:
+    delete:
+      tags: [Authors]
+      summary: delete authors by the id
+      description: public endpoint will delete existing author who dosent have books
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorResponse"
+            example:
+              name: Alice
+              biography: I am an author
+              birth: 1995
+              nationality: mexican
+      responses:
+      "201":
+        description: Author removed successfull
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schema/AuthorResponse"
+      "400":
+        description: Validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"
+    put:
+      tags: [Authors]
+      summary: update authors by the id
+      description: public endpoint will update existing author 
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorResponse"
+            example:
+              name: Alice
+              biography: I am an author
+              birth: 1995
+              nationality: mexican
+      responses:
+      "201":
+        description: Author updated successfull
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schema/AuthorResponse"
+      "400":
+        description: Validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiError"
+    /api/v1/books:
+    post:
+      tags: [Books]
+      summary: Add a new book
+      description: Add a book and associate it with an author.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookRequest"
+            example:
+              id: "38699871-9457-495a-a701-2725cf86ebfe"
+              title: "Ammas dairy"
+              authorId: "0316a7f9-571a-40d2-b4bd-c2544ca69dcf"
+              authorName: "Divya"
+              isbn: "9780072378952"
+              description: "A story about two people"
+              publicationYear: 1988
+              totalCopies: 10
+              availableCopies: 10
+      get:
+        tags: [books]
+        summary: search book details through title
+        description: public end point will search existing book
+        requestBody:
+          required: false
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorResponse"
+              example:
+                id: "38699871-9457-495a-a701-2725cf86ebfe"
+                title: "Ammas dairy"
+                authorId: "0316a7f9-571a-40d2-b4bd-c2544ca69dcf"
+                authorName: "Divya"
+                isbn: "9780072378952"
+                description: "A story about two people"
+                publicationYear: 1988
+                totalCopies: 10
+                availableCopies: 10
+     
+      responses:
+        "201":
+          description: Book successfully added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      
